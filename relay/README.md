@@ -38,10 +38,22 @@ Environment variables:
 
 ## ws or wss
 
+The setup this project recommends is a relay inside your tailnet. Run it
+on a laptop or a small VPS that is already on Tailscale, and bind it to
+that machine's Tailscale address:
+
+```sh
+HOST=100.x.y.z node server.js
+```
+
+The phone and the controller then connect to `ws://100.x.y.z:8787`. Plain
+ws is fine there. The tailnet connection is encrypted, and command
+payloads carry their own end-to-end encryption. Binding to the Tailscale
+address also keeps the relay off your LAN and off the public internet.
+
 Use `wss://` when the relay is reachable from the internet. Either give the
 relay a certificate and key with `RELAY_TLS_CERT` and `RELAY_TLS_KEY`, or put
-it behind a reverse proxy that terminates TLS. Plain `ws://` is for local
-testing and private networks.
+it behind a reverse proxy that terminates TLS.
 
 Even over plain `ws://`, command payloads stay encrypted. What is still
 visible on the path is the room code, both public keys, the controller label

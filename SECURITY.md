@@ -30,6 +30,10 @@ Relay mode:
 - The room code is a bearer secret for joining a room. Anyone who has it can
   ask to pair. The approval tap on the phone is the real gate, so read the
   prompt before approving.
+- Run the relay inside your tailnet when you can, bound to the host's
+  Tailscale address. Plain ws:// is fine on that path. The tailnet
+  connection is encrypted, and the payloads carry their own end-to-end
+  encryption. The room code, approval, and fingerprint check still apply.
 - Use wss:// (TLS) when the relay is reachable from the internet. Plain
   ws:// still keeps payloads encrypted, but room codes, public keys, timing,
   and frame sizes are visible on the path.

@@ -32,17 +32,32 @@ dynamic color where the phone offers it, with a Settings-style layout.
 
 ## Two ways to connect
 
-Direct mode runs over Tailscale. The app listens on port 8765 and only
+Tailscale is the recommended transport for both modes. Put the phone, the
+controller, and the relay if you use one, on the same tailnet. Nothing has
+to be reachable from the public internet, and you do not need a tunnel
+service or a hosted relay to get started.
+
+Direct mode is the simple one. The app listens on port 8765 and only
 answers connections from your tailnet or loopback. You approve each new
 controller on the phone, it gets a token, and after that the client talks
 plain HTTP inside the Tailscale tunnel. This is the mode I use daily.
 
-Relay mode is for when Tailscale is not an option. The phone dials out to a
-relay server you host yourself, the controller dials the same relay, and
-the relay forwards frames between them. Commands and screenshots are
-encrypted end to end, so the relay can route traffic without reading it.
-Every session needs an approval tap on the phone. Relay mode is a working
-prototype, not WebRTC. Direct peer-to-peer transport is on the roadmap.
+Relay mode adds a small server you host yourself. The phone dials out to
+the relay, the controller dials the same relay, and the relay forwards
+frames between them. Run the relay on any machine in your tailnet, a
+laptop or a small VPS, bound to its Tailscale address. The phone then
+connects to an address like ws://100.x.y.z:8787. Plain ws is fine on that
+path because the tailnet connection is already encrypted, and the relay
+payloads carry their own end-to-end encryption on top. Commands and
+screenshots stay unreadable to the relay either way. Every session needs
+an approval tap on the phone, with a fingerprint to compare. The room
+code, the approval, and the encryption all still apply over Tailscale.
+
+A relay on the public internet also works. Use wss there, with a real
+certificate, so the room code and connection metadata are not visible on
+the path. I do not run a public relay for this project, and you do not
+need one. Relay mode is a working prototype, not WebRTC. Direct
+peer-to-peer transport is on the roadmap.
 
 ## What the controller can do
 
@@ -106,19 +121,21 @@ python3 kuma_remote.py shot screen.jpg
 python3 kuma_remote.py tap 0.5 0.5
 ```
 
-Relay mode, with a relay you host:
+Relay mode, with the relay on a machine in your tailnet. Bind it to that
+machine's Tailscale address so it is not reachable from anywhere else:
 
 ```sh
-cd relay && node server.js         # listens on 8787
+cd relay
+HOST=100.x.y.z node server.js      # that machine's Tailscale address
 ```
 
-In the app, enter the relay address, note the room code it shows, and tap
-Connect. Then:
+In the app, enter ws://100.x.y.z:8787 as the relay address, note the room
+code it shows, and tap Connect. Then, from the controller:
 
 ```sh
 cd client
 pip install -r requirements.txt
-python3 kuma_remote.py --relay ws://your-relay:8787 --room CODE status
+python3 kuma_remote.py --relay ws://100.x.y.z:8787 --room CODE status
 ```
 
 The client prints a session fingerprint. The phone shows the same
@@ -126,6 +143,16 @@ fingerprint in its approval prompt. Check they match, approve on the phone,
 and the command runs. One CLI run is one session, so each command asks for
 approval again. Scripts that need a longer session can import RelaySession
 from client/kuma_remote.py and hold the connection open.
+
+## For AI agents
+
+This project exists so an agent can drive a phone its owner handed over.
+skills/kuma-remote/SKILL.md is a portable agent skill that teaches that
+job: how to connect, how pairing approval works, the screenshot, act,
+screenshot loop, and the safety rules around payments, logins, and
+private screens. Point your agent framework at that folder, or paste the
+file into its instructions. The skill assumes the owner installed the app
+and approves each pairing. It does not grant access by itself.
 
 ## API
 
@@ -177,12 +204,15 @@ to end on an Android 14 emulator: pairing approval with matching
 fingerprints, status, app launch, taps, text input, and screenshots, all
 through a self-hosted relay. The relay and client also have automated tests
 that run a fake phone against the real controller and check that command
-plaintext never appears on the wire.
+plaintext never appears on the wire. On a physical phone, pairing approval
+and a status request have gone through a public wss relay. A full-size
+screenshot over that temporary tunnel timed out, which is part of why the
+recommended setup keeps the relay inside the tailnet instead.
 
-Not tested yet: relay mode on a physical phone over the open internet, wss
-with a publicly trusted certificate, and the MJPEG stream in this build.
-The stream code carried over from the version I use daily, but this exact
-build has only been checked for screenshots.
+Not tested yet: a full relay task with screenshots on a physical phone, and
+the MJPEG stream in this build. The stream code carried over from the
+version I use daily, but this exact build has only been checked for
+screenshots.
 
 ## Roadmap
 
