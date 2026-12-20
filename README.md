@@ -204,15 +204,19 @@ to end on an Android 14 emulator: pairing approval with matching
 fingerprints, status, app launch, taps, text input, and screenshots, all
 through a self-hosted relay. The relay and client also have automated tests
 that run a fake phone against the real controller and check that command
-plaintext never appears on the wire. On a physical phone, pairing approval
-and a status request have gone through a public wss relay. A full-size
-screenshot over that temporary tunnel timed out, which is part of why the
-recommended setup keeps the relay inside the tailnet instead.
+plaintext never appears on the wire.
 
-Not tested yet: a full relay task with screenshots on a physical phone, and
-the MJPEG stream in this build. The stream code carried over from the
-version I use daily, but this exact build has only been checked for
-screenshots.
+A full relay task has also run on a physical phone, with the relay on a
+laptop in the same tailnet, reached at its Tailscale address
+(ws://100.x.y.z:8787): pairing approval on the phone, status, home key,
+app launch, and a screenshot, all in one short session. Pairing and status
+have also gone through a public wss relay, but a full-size screenshot over
+that temporary free tunnel timed out. That is part of why the recommended
+setup keeps the relay inside the tailnet instead.
+
+Not tested yet: the MJPEG stream in this build. The stream code carried
+over from the version I use daily, but this exact build has only been
+checked for screenshots.
 
 ## Roadmap
 
