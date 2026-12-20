@@ -76,6 +76,14 @@ The first build generates a local debug keystore. For a build you plan to
 keep, point KUMA_KEYSTORE, KUMA_KEYSTORE_PASS, and KUMA_KEY_ALIAS at your
 own keystore instead.
 
+Testing next to an installed copy signed with a different key? Build a
+side-by-side variant with its own application id, label, and direct port:
+
+```sh
+KUMA_APP_ID=id.kumadigital.kumaremote.oss \
+KUMA_APP_LABEL="Kuma Remote OSS" KUMA_DIRECT_PORT=8766 ./build.sh
+```
+
 On the phone:
 
 1. Open Kuma Remote and enable the accessibility service. Android blocks

@@ -11,7 +11,8 @@ import java.util.Enumeration;
 
 /** Owns the direct-mode HTTP server and its remembered on/off choice. */
 public class ServerManager {
-    public static final int PORT = 8765;
+    /** Set at build time (KUMA_DIRECT_PORT), 8765 unless a variant overrides it. */
+    public static final int PORT = BuildConfig.DIRECT_PORT;
     private static ServerManager instance;
     private final Context context;
     private HttpServer server;

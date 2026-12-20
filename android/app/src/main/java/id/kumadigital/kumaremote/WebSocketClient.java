@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
@@ -97,24 +98,7 @@ public class WebSocketClient {
         String target = uri.getRawPath();
         if (uri.getRawQuery() != null) target += "?" + uri.getRawQuery();
 
-        Socket plain = new Socket();
-        plain.connect(new InetSocketAddress(host, port), 15000);
-        plain.setTcpNoDelay(true);
-        if (tls) {
-            SSLSocket ssl = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault())
-                    .createSocket(plain, host, port, true);
-            SSLParameters params = ssl.getSSLParameters();
-            params.setEndpointIdentificationAlgorithm("HTTPS");
-            if (!host.matches("[0-9.]+") && !host.contains(":")) {
-                params.setServerNames(java.util.Collections.singletonList(
-                        new SNIHostName(host)));
-            }
-            ssl.setSSLParameters(params);
-            ssl.startHandshake();
-            socket = ssl;
-        } else {
-            socket = plain;
-        }
+        socket = connectSocket(host, port, tls);
         input = new BufferedInputStream(socket.getInputStream(), 65536);
         output = socket.getOutputStream();
 
@@ -168,6 +152,42 @@ public class WebSocketClient {
         Thread pinger = new Thread(this::pingLoop, "kuma-relay-ws-ping");
         pinger.setDaemon(true);
         pinger.start();
+    }
+
+    /**
+     * Connects to the first address that answers. A hostname can resolve
+     * to both IPv6 and IPv4 while the relay only listens on one of them,
+     * so every resolved address gets a try. The hostname itself is kept
+     * for SNI and certificate verification either way.
+     */
+    private static Socket connectSocket(String host, int port, boolean tls)
+            throws IOException {
+        IOException lastError = null;
+        for (InetAddress address : InetAddress.getAllByName(host)) {
+            Socket plain = new Socket();
+            try {
+                plain.connect(new InetSocketAddress(address, port), 15000);
+                plain.setTcpNoDelay(true);
+                if (!tls) return plain;
+                SSLSocket ssl = (SSLSocket) ((SSLSocketFactory)
+                        SSLSocketFactory.getDefault())
+                        .createSocket(plain, host, port, true);
+                SSLParameters params = ssl.getSSLParameters();
+                params.setEndpointIdentificationAlgorithm("HTTPS");
+                if (!host.matches("[0-9.]+") && !host.contains(":")) {
+                    params.setServerNames(java.util.Collections.singletonList(
+                            new SNIHostName(host)));
+                }
+                ssl.setSSLParameters(params);
+                ssl.startHandshake();
+                return ssl;
+            } catch (IOException e) {
+                lastError = e;
+                try { plain.close(); } catch (IOException ignored) { }
+            }
+        }
+        throw lastError != null ? lastError
+                : new IOException("Could not resolve relay host " + host);
     }
 
     public boolean isOpen() { return open; }
