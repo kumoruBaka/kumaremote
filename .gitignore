@@ -1,0 +1,24 @@
+# Build output
+android/build/
+*.apk
+*.idsig
+
+# Signing material and local secrets. Never commit these.
+*.keystore
+*.jks
+local-debug.keystore
+local-debug.keystore.pass
+.env
+token
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# Local test artifacts
+*.log
+/tmp/

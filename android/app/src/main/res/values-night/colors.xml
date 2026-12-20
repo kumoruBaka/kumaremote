@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="summary_text">#C4C7C5</color>
+    <color name="accent_fallback">#7FD1CC</color>
+    <color name="divider">#8E918F</color>
+</resources>

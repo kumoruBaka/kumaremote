@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stock Android look: the device default theme follows the system
+         light/dark setting (DayNight) and, on Android 12+, the wallpaper
+         based dynamic color scheme. No action bar; the screen draws its
+         own large title like Settings. -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorAccent">@color/accent_fallback</item>
+        <item name="android:colorControlActivated">@color/accent_fallback</item>
+    </style>
+</resources>

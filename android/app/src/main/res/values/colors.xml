@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fallback palette, used when dynamic color is unavailable (Android 11 and
+     below) or when the wallpaper accent would not meet AA contrast.
+     Ratios checked against the DayNight window background:
+     summary 9.4:1 light / 10.9:1 dark, accent 6.4:1 light / 10.5:1 dark. -->
+<resources>
+    <color name="summary_text">#444746</color>
+    <color name="accent_fallback">#006A6A</color>
+    <color name="divider">#767676</color>
+</resources>

@@ -1,0 +1,13 @@
+{
+  "description": "Relay server for Kuma Remote. Forwards encrypted frames between a phone and a controller.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "kuma-remote-relay",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,187 @@
+# Kuma Remote
+
+Let an AI agent, or a script, or you from another machine, control your own
+Android phone. Screenshot, tap, swipe, type, launch apps, pull files. No USB
+cable, no third-party cloud in the middle.
+
+I built this because my phone sits on my desk and my agent runs somewhere
+else. The usual options were ADB over a cable that kept getting unplugged,
+or some remote-control service that wanted my screen on their servers. This
+is the third option: a small app on the phone, a small client wherever the
+agent runs, and a network path I control.
+
+## Demo
+
+An agent driving the Android 14 emulator through relay mode: approve the
+pairing on the phone, open Settings, search for "battery", open the result.
+Every tap and screenshot went through the encrypted relay channel. The
+recording is sped up 2x.
+
+[docs/demo.mp4](docs/demo.mp4)
+
+| Settings | Search | Result |
+| --- | --- | --- |
+| ![Settings opened by the agent](docs/demo-1-settings.jpg) | ![Searching for battery](docs/demo-2-search.jpg) | ![Battery page](docs/demo-3-result.jpg) |
+
+The app itself follows stock Android. It uses the system DayNight theme and
+dynamic color where the phone offers it, with a Settings-style layout.
+
+| Light | Dark |
+| --- | --- |
+| ![App in light theme](docs/app-ui.png) | ![App in dark theme](docs/app-ui-dark.png) |
+
+## Two ways to connect
+
+Direct mode runs over Tailscale. The app listens on port 8765 and only
+answers connections from your tailnet or loopback. You approve each new
+controller on the phone, it gets a token, and after that the client talks
+plain HTTP inside the Tailscale tunnel. This is the mode I use daily.
+
+Relay mode is for when Tailscale is not an option. The phone dials out to a
+relay server you host yourself, the controller dials the same relay, and
+the relay forwards frames between them. Commands and screenshots are
+encrypted end to end, so the relay can route traffic without reading it.
+Every session needs an approval tap on the phone. Relay mode is a working
+prototype, not WebRTC. Direct peer-to-peer transport is on the roadmap.
+
+## What the controller can do
+
+- Take a screenshot (JPEG, adjustable quality)
+- Tap, long-press, swipe, with coordinates normalized to 0..1 so scripts
+  survive different screen sizes
+- Press back, home, recents, notifications, quick settings, lock, wake
+- Type text into the focused field
+- List launchable apps and launch one by package name
+- List and download files from shared storage, if you turn that permission
+  on in the app (it is off by default)
+- Watch an MJPEG stream in direct mode, from the built-in web panel or any
+  client that can read multipart JPEG
+
+The agent loop is simple: screenshot, decide where to tap, tap, screenshot
+again to check. The Python client in client/ wraps all of it.
+
+## Quickstart
+
+You need a JDK and the Android SDK command-line tools to build the app.
+There is no Gradle. The build script calls aapt2, javac, d8, zipalign, and
+apksigner directly.
+
+```sh
+cd android
+./build.sh
+adb install -r build/kuma-remote.apk
+```
+
+The first build generates a local debug keystore. For a build you plan to
+keep, point KUMA_KEYSTORE, KUMA_KEYSTORE_PASS, and KUMA_KEY_ALIAS at your
+own keystore instead.
+
+On the phone:
+
+1. Open Kuma Remote and enable the accessibility service. Android blocks
+   this for sideloaded apps until you allow restricted settings: long-press
+   the app icon, App info, the three-dot menu, Allow restricted settings.
+   Then enable "Kuma Remote Control" under Accessibility.
+2. Allow background running when the app asks, if your phone is aggressive
+   about killing background apps.
+3. Start the server. Approve the screen capture prompt if you want the
+   stream. Screenshots work without it.
+
+Direct mode from your computer, with Tailscale running on both ends:
+
+```sh
+cd client
+export KUMA_REMOTE_HOST=100.x.y.z   # your phone's Tailscale address
+python3 kuma_remote.py pair        # approve the prompt on the phone
+python3 kuma_remote.py status
+python3 kuma_remote.py shot screen.jpg
+python3 kuma_remote.py tap 0.5 0.5
+```
+
+Relay mode, with a relay you host:
+
+```sh
+cd relay && node server.js         # listens on 8787
+```
+
+In the app, enter the relay address, note the room code it shows, and tap
+Connect. Then:
+
+```sh
+cd client
+pip install -r requirements.txt
+python3 kuma_remote.py --relay ws://your-relay:8787 --room CODE status
+```
+
+The client prints a session fingerprint. The phone shows the same
+fingerprint in its approval prompt. Check they match, approve on the phone,
+and the command runs. One CLI run is one session, so each command asks for
+approval again. Scripts that need a longer session can import RelaySession
+from client/kuma_remote.py and hold the connection open.
+
+## API
+
+Direct mode is HTTP with a bearer token. Relay mode sends the same requests
+inside the encrypted channel. Coordinates are normalized 0..1.
+
+| Request | What it does |
+| --- | --- |
+| POST /api/pair | Ask for approval, get a token (direct mode only) |
+| GET /api/status | Server, accessibility, stream, and pairing state |
+| GET /api/shot.jpg?quality=80 | Screenshot as JPEG |
+| GET /api/stream.mjpg | MJPEG stream (direct mode only) |
+| POST /api/tap {"x":0.5,"y":0.5} | Tap |
+| POST /api/longpress {"x":0.5,"y":0.5,"duration":600} | Long-press |
+| POST /api/swipe {"x1":0.5,"y1":0.8,"x2":0.5,"y2":0.3,"duration":300} | Swipe |
+| POST /api/key {"action":"back"} | back, home, recents, notifications, quicksettings, lock, wake, enter |
+| POST /api/text {"text":"hello"} | Type into the focused field |
+| GET /api/apps | Launchable apps |
+| POST /api/launch {"package":"com.example.app"} | Launch an app |
+| GET /api/files?path=/storage/emulated/0/Download | List files (opt-in permission) |
+| GET /api/file?path=... | Download a file (opt-in permission) |
+
+The relay protocol, including the key exchange and what the relay can see,
+is documented in docs/PROTOCOL.md.
+
+## Security and honest limits
+
+Pairing is the whole security model, so read SECURITY.md before exposing
+anything. The short version: direct mode only answers your tailnet, relay
+mode encrypts end to end and needs an approval tap per session, and
+all-files access stays off unless you turn it on.
+
+Things that will bite you:
+
+- Android asks for screen capture consent again after every restart or
+  force-stop. The stream needs it. Screenshots and control do not.
+- Sideloaded builds need the restricted-settings dance before accessibility
+  can be enabled. That is Android being careful, and it is right to be.
+- An AI controller will eventually tap the wrong button. Keep a human
+  around for payments, deletions, and anything you cannot undo.
+- Relay mode has no persistent identity yet. New session, new keys, new
+  approval tap. The fingerprint check is manual. Both are on the roadmap.
+- One controller at a time in relay mode.
+
+## Status
+
+Direct mode runs on my own phone every day. Relay mode has been tested end
+to end on an Android 14 emulator: pairing approval with matching
+fingerprints, status, app launch, taps, text input, and screenshots, all
+through a self-hosted relay. The relay and client also have automated tests
+that run a fake phone against the real controller and check that command
+plaintext never appears on the wire.
+
+Not tested yet: relay mode on a physical phone over the open internet, wss
+with a publicly trusted certificate, and the MJPEG stream in this build.
+The stream code carried over from the version I use daily, but this exact
+build has only been checked for screenshots.
+
+## Roadmap
+
+Direct peer-to-peer transport with WebRTC and a TURN fallback, persistent
+device identity, QR pairing, streaming over relay, and proper releases.
+Details in docs/ROADMAP.md.
+
+## License
+
+MIT. See LICENSE.

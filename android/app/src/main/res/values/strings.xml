@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kuma Remote</string>
+    <string name="accessibility_label">Kuma Remote Control</string>
+    <string name="accessibility_description">Lets Kuma Remote tap, swipe, and read this phone\'s screen for devices you approve, either on your own Tailscale network or through a relay you run.</string>
+    <string name="fgs_subtype_server">Remote control server reachable only over the owner\'s Tailscale network</string>
+    <string name="fgs_subtype_relay">Outbound connection to a relay the owner runs, for remote control sessions the owner approves on this phone</string>
+
+    <string name="main_subtitle">Control this phone from your own devices. Nothing runs until you approve it here.</string>
+
+    <string name="section_direct">Direct connection</string>
+    <string name="direct_intro">For devices on your own Tailscale network. Connections from anywhere else are refused, even with a pairing token.</string>
+    <string name="accessibility_title">Accessibility control</string>
+    <string name="accessibility_on">On. Taps, swipes, keys, and text input are available.</string>
+    <string name="accessibility_off">Off. Tap to open Accessibility settings and turn on Kuma Remote Control.</string>
+    <string name="server_title">Direct server</string>
+    <string name="server_on_url">On. Open %1$s from another device on your tailnet.</string>
+    <string name="server_on_no_tailscale">On, port %1$d. No Tailscale address found on this phone yet.</string>
+    <string name="server_off">Off. No direct connections are accepted.</string>
+    <string name="server_start_failed">The server could not start. Port %1$d may already be in use.</string>
+    <string name="stream_title">Screen stream</string>
+    <string name="stream_on">On. The direct panel shows a live view.</string>
+    <string name="stream_off">Off. Screenshots still work through accessibility.</string>
+    <string name="stream_start">Start stream</string>
+    <string name="stream_stop">Stop stream</string>
+    <string name="stream_started">Screen stream started</string>
+    <string name="paired_title">Paired devices</string>
+    <string name="paired_none">No device has a pairing token.</string>
+    <plurals name="paired_count">
+        <item quantity="one">%1$d device can connect with a token.</item>
+        <item quantity="other">%1$d devices can connect with a token.</item>
+    </plurals>
+    <string name="revoke">Revoke all</string>
+    <string name="revoke_confirm_title">Revoke all pairing tokens?</string>
+    <string name="revoke_confirm_message">Every paired device will have to ask for approval again. Relay sessions are not affected.</string>
+    <string name="revoke_done">All pairing tokens revoked</string>
+    <string name="cancel">Cancel</string>
+    <string name="direct_pair_title">Pairing request</string>
+    <string name="direct_pair_summary">%1$s (%2$s) wants to control this phone over Tailscale.</string>
+    <string name="approve">Approve</string>
+    <string name="deny">Deny</string>
+
+    <string name="section_relay">Relay</string>
+    <string name="relay_intro">For reaching this phone through a relay you run. The phone connects out, commands and screenshots are encrypted end to end, and every session needs your approval here. Use wss:// if the relay is reachable from the internet.</string>
+    <string name="relay_url_label">Relay address</string>
+    <string name="relay_url_hint">ws://192.168.1.10:8787</string>
+    <string name="relay_url_missing">Enter a relay address first, for example ws://192.168.1.10:8787</string>
+    <string name="relay_room_label">Room code</string>
+    <string name="relay_room_summary">Type this code into the controller. A new code is made for each session.</string>
+    <string name="relay_room_regenerate">New code</string>
+    <string name="relay_status_label">Status</string>
+    <string name="relay_fingerprint_label">Session fingerprint</string>
+    <string name="relay_fingerprint_summary">Check that the controller shows the same fingerprint before you approve.</string>
+    <string name="relay_connect">Connect to relay</string>
+    <string name="relay_disconnect">Disconnect</string>
+    <string name="relay_state_disconnected">Not connected</string>
+    <string name="relay_state_connecting">Connecting to the relay</string>
+    <string name="relay_state_waiting">Connected. Waiting for a controller to join room %1$s</string>
+    <string name="relay_state_handshake">Controller joined. Exchanging keys</string>
+    <string name="relay_state_pair_pending">Waiting for your approval</string>
+    <string name="relay_state_connected">Connected to %1$s</string>
+    <string name="relay_state_error">Connection failed: %1$s</string>
+    <string name="relay_pair_title">Relay pairing request</string>
+    <string name="relay_pair_summary">%1$s wants to control this phone through the relay. Fingerprint: %2$s</string>
+
+    <string name="section_permissions">Permissions</string>
+    <string name="battery_title">Run in the background</string>
+    <string name="battery_allowed">Allowed. Battery optimization will not stop the server.</string>
+    <string name="battery_not_allowed">Not allowed. The system may stop the server to save battery.</string>
+    <string name="allow">Allow</string>
+    <string name="already_allowed">Already allowed</string>
+    <string name="all_files_title">Access to all files</string>
+    <string name="all_files_allowed">Allowed. Paired devices can list and download files from shared storage.</string>
+    <string name="all_files_not_allowed">Not allowed. File listing and download stay off until you allow it.</string>
+
+    <string name="refresh">Refresh status</string>
+
+    <string name="notification_channel_name">Kuma Remote</string>
+    <string name="notification_channel_description">Server status and pairing requests</string>
+    <string name="notification_server_title">Kuma Remote is on</string>
+    <string name="notification_server_text">Direct server on port %1$d, Tailscale only</string>
+    <string name="notification_stream_text">Screen stream is on</string>
+    <string name="notification_stop">Stop</string>
+    <string name="notification_pair_title">Control request</string>
+    <string name="notification_pair_text">%1$s (%2$s) wants to control this phone</string>
+    <string name="notification_pair_big">%1$s (%2$s) wants to control this phone over Tailscale. Approve only if this is your own device.</string>
+    <string name="notification_relay_title">Relay is connected</string>
+    <string name="notification_relay_text">Room %1$s. Waiting for a controller.</string>
+    <string name="notification_relay_connected_text">Connected to %1$s through the relay</string>
+    <string name="notification_disconnect">Disconnect</string>
+    <string name="notification_relay_pair_title">Relay control request</string>
+    <string name="notification_relay_pair_text">%1$s wants to control this phone through the relay</string>
+    <string name="notification_relay_pair_big">%1$s wants to control this phone through the relay. Session fingerprint: %2$s. Approve only if the controller shows the same fingerprint.</string>
+</resources>

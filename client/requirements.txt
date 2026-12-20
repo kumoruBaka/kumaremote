@@ -1,0 +1,2 @@
+# Only needed for relay mode. Direct mode uses the standard library only.
+cryptography>=42
