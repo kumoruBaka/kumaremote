@@ -1,16 +1,71 @@
-# Kuma Remote
+<p align="center">
+  <img src="docs/banner.jpg" alt="Kuma Remote. Let your AI agent use your phone." width="100%" />
+</p>
 
-<img src="docs/app-icon.png" alt="Kuma Remote app icon" width="96" />
+<h1 align="center">Kuma Remote</h1>
 
-Let an AI agent, or a script, or you from another machine, control your own
-Android phone. Screenshot, tap, swipe, type, launch apps, pull files. No USB
-cable, no third-party cloud in the middle.
+<p align="center">
+  Let an AI agent, a script, or you from another machine control your own
+  Android phone.<br />
+  Screenshot, tap, swipe, type, launch apps, pull files. No USB cable,
+  no third-party cloud in the middle.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/platform-Android-3ddc84.svg" alt="Platform: Android" />
+  <img src="https://img.shields.io/badge/client-Python-3776ab.svg" alt="Client: Python" />
+  <img src="https://img.shields.io/badge/transport-Tailscale-242424.svg" alt="Transport: Tailscale" />
+</p>
+
+<p align="center">
+  <a href="#for-ai-agents">For AI agents</a> ·
+  <a href="#demo">Demo</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#api">API</a> ·
+  <a href="#security-and-honest-limits">Security</a> ·
+  <a href="#status">Status</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
 I built this because my phone sits on my desk and my agent runs somewhere
 else. The usual options were ADB over a cable that kept getting unplugged,
 or some remote-control service that wanted my screen on their servers. This
 is the third option: a small app on the phone, a small client wherever the
 agent runs, and a network path I control.
+
+## For AI agents
+
+This project exists so an agent can drive a phone its owner handed over.
+The install can work the same way. Give your agent this prompt and it
+sets Kuma Remote up itself, stopping at the steps only you can do:
+
+```text
+Install Kuma Remote so you can control my Android phone, with my
+permission. Clone https://github.com/kumoruBaka/kumaremote.git and read
+skills/kuma-remote/SKILL.md and SECURITY.md first. Build the app with
+android/build.sh (needs a JDK and the Android SDK command-line tools),
+install the APK with adb if you can see my phone, otherwise hand me the
+APK. Then stop and ask me to allow restricted settings, enable the
+"Kuma Remote Control" accessibility service, and log in to Tailscale.
+Set up the Python client in client/, connect in direct mode over my
+tailnet, show me the pairing fingerprint, and wait for me to approve it
+on the phone. Verify with status and a screenshot before claiming it
+works. Only ever control my phone, ask me before payments, deletions,
+or anything hard to undo, never log in to my accounts, and stop if the
+screen does not match what you expected.
+```
+
+The full version, with relay mode and the complete safety rules, is in
+[docs/AGENT-INSTALL.md](docs/AGENT-INSTALL.md).
+[skills/kuma-remote/SKILL.md](skills/kuma-remote/SKILL.md) is the
+portable agent skill for the day-to-day job: how to connect, how pairing
+approval works, the screenshot, act, screenshot loop, and the safety
+rules around payments, logins, and private screens. Point your agent
+framework at that folder, or paste the file into its instructions. The
+skill assumes the owner installed the app and approves each pairing. It
+does not grant access by itself.
 
 ## Demo
 
@@ -32,12 +87,30 @@ dynamic color where the phone offers it, with a Settings-style layout.
 | --- | --- |
 | ![App in light theme](docs/app-ui.png) | ![App in dark theme](docs/app-ui-dark.png) |
 
-## Two ways to connect
+## How it works
 
 Tailscale is the recommended transport for both modes. Put the phone, the
 controller, and the relay if you use one, on the same tailnet. Nothing has
 to be reachable from the public internet, and you do not need a tunnel
 service or a hosted relay to get started.
+
+```mermaid
+flowchart LR
+    A[AI agent] --> C[Python client]
+    C -->|direct: HTTP in the tailnet| P[Kuma Remote app]
+    C -->|relay: encrypted frames| R[Relay you host]
+    R -->|phone dials out| P
+    P --> S[Accessibility gestures<br/>and screenshots]
+```
+
+| | Direct mode | Relay mode |
+| --- | --- | --- |
+| Path | Controller to phone, inside your tailnet | Both sides dial out to a relay you host |
+| Phone listens | Yes, port 8765, tailnet and loopback only | No, the phone connects out |
+| Approval | Once per controller, then a token | Every session, with a fingerprint to compare |
+| Encryption | The Tailscale tunnel | End to end on top of the transport |
+| Stream | MJPEG from the built-in web panel | Not yet |
+| Best for | Daily use on your own tailnet | Reaching the phone through a middle machine |
 
 Direct mode is the simple one. The app listens on port 8765 and only
 answers connections from your tailnet or loopback. You approve each new
@@ -146,16 +219,6 @@ and the command runs. One CLI run is one session, so each command asks for
 approval again. Scripts that need a longer session can import RelaySession
 from client/kuma_remote.py and hold the connection open.
 
-## For AI agents
-
-This project exists so an agent can drive a phone its owner handed over.
-skills/kuma-remote/SKILL.md is a portable agent skill that teaches that
-job: how to connect, how pairing approval works, the screenshot, act,
-screenshot loop, and the safety rules around payments, logins, and
-private screens. Point your agent framework at that folder, or paste the
-file into its instructions. The skill assumes the owner installed the app
-and approves each pairing. It does not grant access by itself.
-
 ## API
 
 Direct mode is HTTP with a bearer token. Relay mode sends the same requests
@@ -178,14 +241,14 @@ inside the encrypted channel. Coordinates are normalized 0..1.
 | GET /api/file?path=... | Download a file (opt-in permission) |
 
 The relay protocol, including the key exchange and what the relay can see,
-is documented in docs/PROTOCOL.md.
+is documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Security and honest limits
 
-Pairing is the whole security model, so read SECURITY.md before exposing
-anything. The short version: direct mode only answers your tailnet, relay
-mode encrypts end to end and needs an approval tap per session, and
-all-files access stays off unless you turn it on.
+Pairing is the whole security model, so read [SECURITY.md](SECURITY.md)
+before exposing anything. The short version: direct mode only answers your
+tailnet, relay mode encrypts end to end and needs an approval tap per
+session, and all-files access stays off unless you turn it on.
 
 Things that will bite you:
 
@@ -224,8 +287,8 @@ checked for screenshots.
 
 Direct peer-to-peer transport with WebRTC and a TURN fallback, persistent
 device identity, QR pairing, streaming over relay, and proper releases.
-Details in docs/ROADMAP.md.
+Details in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 
-MIT. See LICENSE.
+MIT. See [LICENSE](LICENSE).
