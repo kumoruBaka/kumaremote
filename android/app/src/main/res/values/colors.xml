@@ -7,4 +7,7 @@
     <color name="summary_text">#444746</color>
     <color name="accent_fallback">#006A6A</color>
     <color name="divider">#767676</color>
+    <!-- Matches the charcoal in the app icon artwork, behind the
+         adaptive icon foreground. -->
+    <color name="ic_launcher_background">#222128</color>
 </resources>

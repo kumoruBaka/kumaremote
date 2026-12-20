@@ -1,5 +1,7 @@
 # Kuma Remote
 
+<img src="docs/app-icon.png" alt="Kuma Remote app icon" width="96" />
+
 Let an AI agent, or a script, or you from another machine, control your own
 Android phone. Screenshot, tap, swipe, type, launch apps, pull files. No USB
 cable, no third-party cloud in the middle.
